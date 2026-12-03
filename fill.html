@@ -750,10 +750,14 @@ input, select, textarea{min-width:0; max-width:100%;}
   .visit-check-group.readonly .visit-check-item{cursor:default; opacity:.9;}
   .photo-mode-hide{display:none !important;}
   /* 拍攝 10 校：色塊／學校名稱末端一條深橘色（跟「攝影」標記同色） */
-  .day-chip.photo-school{box-shadow:inset -6px 0 0 #D9622B;}
-  .day-chip.photo-school.marked{box-shadow:inset 0 0 0 2px var(--mk), inset -6px 0 0 #D9622B;}
-  .badge.school-link.photo-school{box-shadow:inset -6px 0 0 #D9622B; padding-right:12px;}
-  .legend-photo-end{display:inline-block; width:22px; height:12px; border-radius:3px; background:#D9CFC2; box-shadow:inset -6px 0 0 #D9622B; vertical-align:-1px; margin-right:4px;}
+  .day-chip.photo-school{--ps:#D9622B; box-shadow:inset -6px 0 0 var(--ps);}
+  .day-chip.photo-school.marked{box-shadow:inset 0 0 0 2px var(--mk), inset -6px 0 0 var(--ps);}
+  .badge.school-link.photo-school{--ps:#D9622B; box-shadow:inset -6px 0 0 var(--ps); padding-right:12px;}
+  /* 1203：還剩 1 次要拍＝淡橘；全部拍完＝淡粉紅 */
+  .photo-school.ps-one{--ps:#F4B48A;}
+  .photo-school.ps-done{--ps:#F5BFD0;}
+  .legend-photo-end{--ps:#D9622B; display:inline-block; width:22px; height:12px; border-radius:3px; background:#D9CFC2; box-shadow:inset -6px 0 0 var(--ps); vertical-align:-1px; margin-right:4px;}
+  .legend-photo-end.ps-one{--ps:#F4B48A;} .legend-photo-end.ps-done{--ps:#F5BFD0;}
   .pb-stat{text-align:center; padding:6px 0 16px;}
   .pb-stat-v{font-size:40px; font-weight:800; color:#B4561F; letter-spacing:1px; font-variant-numeric:tabular-nums;}
   .pb-stat-v.done{color:#1E8A4C;}
@@ -3058,6 +3062,14 @@ function renderPhotoCount(){
   if(bar) bar.style.width = Math.min(100, n / PHOTO_TARGET * 100) + '%';
 }
 function isPhotoSchool(id){ return PHOTO_SCHOOL_IDS.includes(id); }
+// 1203：末端色條依「還剩幾次要拍」變色（以「已拍攝完成」打勾的場次計算）
+function photoStripeClass(id){
+  if(!isPhotoSchool(id)) return '';
+  const sc = (DATA.schools||[]).find(x=>x.id===id);
+  const done = sc ? (sc.sessions||[]).filter(x=>x.photoDone).length : 0;
+  const left = photoTargetOf(id) - done;
+  return ' photo-school' + (left<=0 ? ' ps-done' : left===1 ? ' ps-one' : '');
+}
 
 /* ---------- 拍攝與影片進度（攝影頁、總覽頁共用） ---------- */
 const PHOTO_SHORT = {'school-04':'瑞豐國小','school-13':'崇明國中','school-01':'大觀國小','school-16':'五福國小','school-20':'國風國中',
@@ -3626,6 +3638,8 @@ function renderLegend(){
   ).join('');
   el.innerHTML = `<strong style="font-weight:700;">類別標記：</strong>${categoryPart}` +
     `<span class="legend-item"><span class="legend-photo-end"></span>拍攝 11 校</span>` +
+    `<span class="legend-item"><span class="legend-photo-end ps-one"></span>還剩 1 次</span>` +
+    `<span class="legend-item"><span class="legend-photo-end ps-done"></span>已拍完</span>` +
     `<span style="width:1px;height:14px;background:var(--border);display:inline-block;"></span>` +
     `<strong style="font-weight:700;">訪視標記：</strong>${flagPart}` +
     `<span style="width:1px;height:14px;background:var(--border);display:inline-block;"></span>` +
@@ -3992,7 +4006,7 @@ function fillListTbody(tbody, events, listTrips){
     const sc = schoolColor(ev.schoolName, ev.category);
     tr.innerHTML = `
       <td data-label="日期／時間">${evMark(ev) ? '<span class="mark-star">★</span>' : ''}<span class="lt-date">${ltDate(ev.date)}</span><div class="lt-time">${(ev.startTime||ev.endTime) ? `${ev.startTime||'–'}–${ev.endTime||'–'}` : '時間未填'}</div>${ev.checkNote ? `<div class="check-note">⚠️ ${escapeHtml(ev.checkNote)}<button type="button" class="check-note-clear" data-school-id="${escapeHtml(ev.schoolId)}" data-session-id="${escapeHtml(ev.sessionId)}" title="已經跟學校確認好，移除這個提醒">✕ 已確認</button></div>` : ''}</td>
-      <td data-label="學校" class="lt-school">${visitDiamondHTML(ev.visitConfirmed ? visitNums[ev.sessionId] : 0)}${categoryTagHTML(ev.category)}<a href="/fill/${escapeHtml(ev.schoolId)}" target="_blank" rel="noopener" class="badge school-link${(!PHOTO_MODE && isPhotoSchool(ev.schoolId))?' photo-school':''}" style="background:${sc.bg};color:${sc.fg};" title="開新分頁前往這所學校的填表頁">${escapeHtml(ev.schoolName)}${PHOTO_MODE?'':'&nbsp;↗'}</a><span class="lt-sem">${escapeHtml(normalizeSemester(ev.semester)||ev.semester||'')}</span></td>
+      <td data-label="學校" class="lt-school">${visitDiamondHTML(ev.visitConfirmed ? visitNums[ev.sessionId] : 0)}${categoryTagHTML(ev.category)}<a href="/fill/${escapeHtml(ev.schoolId)}" target="_blank" rel="noopener" class="badge school-link${PHOTO_MODE?'':photoStripeClass(ev.schoolId)}" style="background:${sc.bg};color:${sc.fg};" title="開新分頁前往這所學校的填表頁">${escapeHtml(ev.schoolName)}${PHOTO_MODE?'':'&nbsp;↗'}</a><span class="lt-sem">${escapeHtml(normalizeSemester(ev.semester)||ev.semester||'')}</span></td>
       <td data-label="藝師／隨課"><div class="lt-person"><span class="lt-k">藝師</span>${ev.instructor?escapeHtml(ev.instructor):'<span class="lt-empty">未填</span>'}</div><div class="lt-person"><span class="lt-k">隨課</span>${ev.companionTeacher?escapeHtml(ev.companionTeacher):'<span class="lt-empty">未填</span>'}</div></td>
       <td data-label="課程">${courseCellHTML(ev.content)}</td>
       <td data-label="地點"><div class="lt-place">${escapeHtml(ev.location||'')}</div></td>
@@ -4111,6 +4125,8 @@ onListBodies('change', async (e)=>{
     const prev = !!session.photoDone;
     session.photoDone = t.checked;
     renderPhotoPanel();
+    renderListView();   // 1203：末端色條（還剩 1 次／已拍完）跟著變
+    if(activeView==='cal') syncAdminCalToMonthFilter();
     try{ await updateSession(session.id, { photo_done: t.checked }); showToast(t.checked?'✓ 已標記拍攝完成':'✓ 已取消拍攝完成'); }
     catch(err){ session.photoDone = prev; t.checked = prev; renderPhotoPanel(); showToast('⚠️ 儲存失敗（請確認已執行 41 號 SQL）：'+err.message); }
     return;
@@ -4567,7 +4583,7 @@ function renderCalendar(){
     dayEvents.forEach(ev=>{
       const sc = schoolColor(ev.schoolName, ev.category);
       chipsHtml += `<div class="day-chip-wrap">`+
-        `<div class="day-chip${evMark(ev)?' marked':''}${(!PHOTO_MODE && isPhotoSchool(ev.schoolId))?' photo-school':''}" style="background:${sc.bg};color:${sc.fg};${evMark(ev)?`--mk:${evMark(ev).c};`:''}" title="${escapeHtml(chipTooltip(ev, visitNums))}">`+
+        `<div class="day-chip${evMark(ev)?' marked':''}${PHOTO_MODE?'':photoStripeClass(ev.schoolId)}" style="background:${sc.bg};color:${sc.fg};${evMark(ev)?`--mk:${evMark(ev).c};`:''}" title="${escapeHtml(chipTooltip(ev, visitNums))}">`+
         `<span class="day-chip-name">${evMark(ev)?`<span style="color:${evMark(ev).c};">★</span>`:''}${chipDiamondHTML(ev, visitNums)}${escapeHtml(ev.schoolName)}</span>`+
         `</div>`+
         chipPeopleHTML(ev)+
