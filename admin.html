@@ -753,7 +753,7 @@ input, select, textarea{min-width:0; max-width:100%;}
   .day-chip.photo-school{--ps:#D9622B; box-shadow:inset -6px 0 0 var(--ps);}
   .day-chip.photo-school.marked{box-shadow:inset 0 0 0 2px var(--mk), inset -6px 0 0 var(--ps);}
   .badge.school-link.photo-school{--ps:#D9622B; box-shadow:inset -6px 0 0 var(--ps); padding-right:12px;}
-  /* 1203：還剩 1 次要拍＝淡橘；全部拍完＝淡粉紅 */
+  /* 1203：還差 1 場沒選＝淡橘；已選滿＝淡粉紅 */
   .photo-school.ps-one{--ps:#F4B48A;}
   .photo-school.ps-done{--ps:#F5BFD0;}
   .legend-photo-end{--ps:#D9622B; display:inline-block; width:22px; height:12px; border-radius:3px; background:#D9CFC2; box-shadow:inset -6px 0 0 var(--ps); vertical-align:-1px; margin-right:4px;}
@@ -3022,12 +3022,10 @@ function renderPhotoCount(){
   if(bar) bar.style.width = Math.min(100, n / PHOTO_TARGET * 100) + '%';
 }
 function isPhotoSchool(id){ return PHOTO_SCHOOL_IDS.includes(id); }
-// 1203：末端色條依「還剩幾次要拍」變色（以「已拍攝完成」打勾的場次計算）
+// 1203：末端色條依「還剩幾場沒選」變色（攝影預計或拍攝確定的場次都算已選）
 function photoStripeClass(id){
   if(!isPhotoSchool(id)) return '';
-  const sc = (DATA.schools||[]).find(x=>x.id===id);
-  const done = sc ? (sc.sessions||[]).filter(x=>x.photoDone).length : 0;
-  const left = photoTargetOf(id) - done;
+  const left = photoTargetOf(id) - photoPickedCount(id);
   return ' photo-school' + (left<=0 ? ' ps-done' : left===1 ? ' ps-one' : '');
 }
 
@@ -3598,8 +3596,8 @@ function renderLegend(){
   ).join('');
   el.innerHTML = `<strong style="font-weight:700;">類別標記：</strong>${categoryPart}` +
     `<span class="legend-item"><span class="legend-photo-end"></span>拍攝 11 校</span>` +
-    `<span class="legend-item"><span class="legend-photo-end ps-one"></span>還剩 1 次</span>` +
-    `<span class="legend-item"><span class="legend-photo-end ps-done"></span>已拍完</span>` +
+    `<span class="legend-item"><span class="legend-photo-end ps-one"></span>還差 1 場沒選</span>` +
+    `<span class="legend-item"><span class="legend-photo-end ps-done"></span>已選滿</span>` +
     `<span style="width:1px;height:14px;background:var(--border);display:inline-block;"></span>` +
     `<strong style="font-weight:700;">訪視標記：</strong>${flagPart}` +
     `<span style="width:1px;height:14px;background:var(--border);display:inline-block;"></span>` +
@@ -4177,7 +4175,7 @@ onListBodies('change', async (e)=>{
   renderVisitFilterRow();
   if(activeVisitFilter || field==='visitConfirmed' || (field==='visitPlanned' && markedSchools.includes(PLANNED_MARK))) renderListView();
   if(field==='visitPlanned') renderMarkSchoolRow();
-  if(field==='visitPhoto'){ renderPhotoPanel(); if(photoSchoolsOnly) renderAdmin(); }   // 篩選中取消勾選時該列即時消失；訪視確定變動時菱形次序即時更新
+  if(field==='visitPhoto'){ renderPhotoPanel(); if(photoSchoolsOnly) renderAdmin(); else renderListView(); }   // 1203：末端色條（還差幾場沒選）即時更新   // 篩選中取消勾選時該列即時消失；訪視確定變動時菱形次序即時更新
 
   try{
     await updateSession(session.id, patch);
