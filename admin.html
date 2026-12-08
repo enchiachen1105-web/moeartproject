@@ -3622,9 +3622,10 @@ function fmtChangeField(label, before, after){
 
 function renderChangeLogEntry(entry){
   const when = new Date(entry.timestamp).toLocaleString('zh-TW');
-  const conflictBanner = entry.hadVisitConflict
-    ? `<div style="color:var(--danger); font-weight:700; margin-bottom:4px;">⚠️ 這筆原本已排定訪視，請確認新時間是否仍能訪視</div>`
-    : '';
+  const conflictBanner = !entry.hadVisitConflict ? ''
+    : entry.deleted
+    ? `<div style="color:var(--danger); font-weight:700; margin-bottom:4px;">⚠️ 這堂原本有排訪視／攝影，課程已取消，請記得調整行程</div>`
+    : `<div style="color:var(--danger); font-weight:700; margin-bottom:4px;">⚠️ 這筆原本已排定訪視，請確認新時間是否仍能訪視</div>`;
   let diffHtml;
   if(entry.isBasicInfo){
     const b = entry.before||{}, a = entry.after||{};
@@ -3637,7 +3638,8 @@ function renderChangeLogEntry(entry){
     ].filter(Boolean).join('') || '<div style="color:var(--ink-faint);">（欄位內容相同，無差異）</div>';
   }else if(entry.deleted){
     const b = entry.before||{};
-    diffHtml = `<div style="color:var(--danger);">此場次已被刪除（原訂：${b.date?fmtDateDisplay(b.date):'（未填日期）'} ${b.startTime||''}~${b.endTime||''}）</div>`;
+    diffHtml = `<div style="color:var(--danger);">此場次已被刪除（原訂：${b.date?fmtDateDisplay(b.date):'（未填日期）'} ${b.startTime||''}~${b.endTime||''}）</div>`
+      + (b.content ? `<div style="color:var(--ink-faint);">原課程：${escapeHtml(b.content)}${b.instructor?`｜${escapeHtml(b.instructor)}`:''}</div>` : '');
   }else{
     const b = entry.before||{}, a = entry.after||{};
     diffHtml = [
