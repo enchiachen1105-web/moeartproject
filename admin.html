@@ -4868,10 +4868,16 @@ $('#exportCsvBtn')&&$('#exportCsvBtn').addEventListener('click', ()=>{
 
 /* ================= Supabase 資料層 ================= */
 
+// 1208：時間統一補成兩位數（"8:40" → "08:40"），不然排序會錯、填表頁的時間欄會變空白
+function padTime(t){
+  if(!t) return t;
+  const m = String(t).trim().match(/^(\d{1,2}):(\d{2})/);
+  return m ? m[1].padStart(2,'0') + ':' + m[2] : t;
+}
 function dbRowToSession(r){
   return {
     id: r.id, semester: r.semester, date: r.date,
-    startTime: r.start_time, endTime: r.end_time,
+    startTime: padTime(r.start_time), endTime: padTime(r.end_time),
     companionTeacher: r.companion_teacher||'', instructor: r.instructor||'',
     studentGrades: r.student_grades||[], location: r.location||'', content: r.content||'',
     visitPlanned: r.visit_planned||false, visitConfirmed: r.visit_confirmed||false,
@@ -4928,7 +4934,7 @@ async function loadData(){
     }catch(e){ console.error('changeLog load error', e); DATA.changeLog = []; }
     try{
       const trips = await sbFetch('/plan_trips?select=*&order=date.asc,start_time.asc');
-      DATA.trips = (trips||[]).map(r=>({ id:r.id, date:r.date, startTime:r.start_time||'', endTime:r.end_time||'',
+      DATA.trips = (trips||[]).map(r=>({ id:r.id, date:r.date, startTime:padTime(r.start_time)||'', endTime:padTime(r.end_time)||'',
         title:r.title||'', location:r.location||'', people:r.people||'', note:r.note||'' }));
     }catch(e){ DATA.trips = []; }   // 還沒建 plan_trips 表時不影響其他功能
   }
