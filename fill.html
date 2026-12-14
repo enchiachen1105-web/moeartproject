@@ -512,6 +512,11 @@ input::placeholder, textarea::placeholder{color:#B4B6BC;}
 .s-date-y, .s-date-m, .s-date-d{padding:11px 4px;}
 .grid-row{gap:16px; margin-bottom:20px;}
 .filter-bar{gap:16px; margin-bottom:6px;}
+.school-chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;}
+.school-chips:empty{display:none;}
+.school-chip{display:inline-flex; align-items:center; gap:4px; padding:3px 6px 3px 10px; border-radius:999px; background:#EEF2FF; color:#3730A3; font-size:12.5px; border:1px solid #C7D2FE;}
+.school-chip button{border:0; background:transparent; color:inherit; cursor:pointer; font-size:14px; line-height:1; padding:0 4px;}
+.school-chip-clear{border:0; background:transparent; color:var(--ink-faint); cursor:pointer; font-size:12.5px; text-decoration:underline; padding:3px 4px;}
 input.committee-name-input{border:1px solid transparent; background:var(--fill); border-radius:8px; padding:4px 8px;}
 .auto-hint{color:var(--accent); font-weight:500;}
 .field-err{color:var(--danger);}
@@ -3129,7 +3134,7 @@ function renderPhotoPanel(){
   if(!el) return;
   const st = photoStats();
   const stat = (v, t, l, cls) => `<div class="pp-stat ${v>=t?'done':''} ${cls||''}"><div class="pp-v">${v} / ${t}</div><div class="pp-l">${l}</div><div class="pb-stat-bar"><span style="width:${Math.min(100, v/t*100)}%"></span></div></div>`;
-  const curSchool = $('#schoolNameFilter') ? $('#schoolNameFilter').value : '';
+  const curSchool = selectedSchools.length ? '1' : '';
   let html = `<div class="pp-stats">${stat(st.conf, PHOTO_TARGET, '拍攝確定')}${stat(st.done, PHOTO_TARGET, '已拍攝完成')}${stat(st.videos, VIDEO_TARGET, '影片製作完成')}</div>`;
   html += `<div class="pp-schools">`;
   PHOTO_SCHOOL_IDS.forEach(id=>{
@@ -3143,7 +3148,7 @@ function renderPhotoPanel(){
     const num = PHOTO_SCHOOL_IDS.indexOf(id) + 1;
     // 階段：已選滿 2 堂＝藍框 → 確定 2 堂＝綠框 → 拍攝完成 2 堂＝整張綠底；影片完成＝右上角打勾
     const stage = d >= tgt ? 's-shot' : c.length >= tgt ? 's-confirmed' : full ? 's-picked' : '';
-    html += `<div class="pp-school ${stage} ${vDone?'s-video':''} ${curSchool===sc.name?'active':''}" data-name="${escapeHtml(sc.name)}">
+    html += `<div class="pp-school ${stage} ${vDone?'s-video':''} ${selectedSchools.includes(sc.name)?'active':''}" data-name="${escapeHtml(sc.name)}">
       ${vDone?'<span class="pp-check" title="影片完成">✓</span>':''}
       <div class="pp-name"><span class="pp-num">${num}</span>${escapeHtml(PHOTO_SHORT[id]||sc.name)}</div>
       <div class="pp-nums">拍 <b>${tgt}</b> 場・已選 <b>${picked}/${tgt}</b>・確定 <b>${c.length}</b>・完成 <b>${d}</b></div>
@@ -3165,12 +3170,12 @@ function renderPhotoPanel(){
   // 點學校：篩出那間（再點一次取消）
   el.querySelectorAll('.pp-school[data-name]').forEach(card=>card.addEventListener('click', e=>{
     if(e.target.closest('label')) return;
-    const sel = $('#schoolNameFilter'); if(!sel) return;
-    sel.value = (sel.value===card.dataset.name) ? '' : card.dataset.name;
+    const nm = card.dataset.name, k = selectedSchools.indexOf(nm);
+    if(k>=0) selectedSchools.splice(k,1); else selectedSchools.push(nm);
     renderAdmin();
   }));
   const sh = el.querySelector('#ppShowHidden'); if(sh) sh.addEventListener('click', ()=>{ showHiddenPhoto = !showHiddenPhoto; renderAdmin(); });
-  const cs = el.querySelector('#ppClearSchool'); if(cs) cs.addEventListener('click', ()=>{ $('#schoolNameFilter').value=''; renderAdmin(); });
+  const cs = el.querySelector('#ppClearSchool'); if(cs) cs.addEventListener('click', ()=>{ selectedSchools = []; renderAdmin(); });
   el.querySelectorAll('.pp-vitem-chk').forEach(chk=>chk.addEventListener('change', async ()=>{
     const key = chk.dataset.vkey;
     DATA.videoFlags = DATA.videoFlags || {};
@@ -3809,10 +3814,9 @@ function renderCategoryFilterRow(){
   const el = $('#categoryFilterRow');
   if(!el) return;
   const cur = $('#categoryFilter') ? $('#categoryFilter').value : '';
-  const schoolName = $('#schoolNameFilter') ? $('#schoolNameFilter').value : '';
   const semester = $('#semesterFilter') ? $('#semesterFilter').value : '';
   const base = getAllEvents().filter(ev=>{
-    if(schoolName && ev.schoolName !== schoolName) return false;
+    if(!schoolSelected(ev.schoolName)) return false;
     if(semester && normalizeSemester(ev.semester) !== semester) return false;
     if(activeVisitFilter && !ev[activeVisitFilter]) return false;
     return true;
@@ -3842,7 +3846,20 @@ function renderCategoryFilterRow(){
   });
 }
 
+// 1214：學校名稱可以選很多間（下拉選單每選一間就加一顆標籤；按 × 拿掉；選「全部學校」清空）
+let selectedSchools = [];
+function schoolSelected(name){ return !selectedSchools.length || selectedSchools.includes(name); }
+function renderSchoolChips(){
+  const box = $('#schoolChips'); if(!box) return;
+  const sel = $('#schoolNameFilter');
+  if(sel){ sel.value = ''; if(sel.options[0]) sel.options[0].textContent = selectedSchools.length ? '＋ 再加一間學校' : '全部學校'; }
+  box.innerHTML = selectedSchools.map((n,i)=>`<span class="school-chip">${escapeHtml(shortSchoolName(n))}<button type="button" data-i="${i}" title="拿掉這間">×</button></span>`).join('')
+    + (selectedSchools.length ? `<button type="button" class="school-chip-clear">清除，看全部學校</button>` : '');
+  box.querySelectorAll('.school-chip button').forEach(b=>b.addEventListener('click', ()=>{ selectedSchools.splice(Number(b.dataset.i),1); renderAdmin(); }));
+  const c = box.querySelector('.school-chip-clear'); if(c) c.addEventListener('click', ()=>{ selectedSchools = []; renderAdmin(); });
+}
 function renderAdmin(){
+  renderSchoolChips();
   renderStats();
   renderPhotoPanel();
   renderLegend();
@@ -3900,11 +3917,16 @@ $('#categoryFilter')&&$('#categoryFilter').addEventListener('change', ()=>{
   refreshAdminSchoolNameOptions();
   renderAdmin();
 });
-$('#schoolNameFilter')&&$('#schoolNameFilter').addEventListener('change', renderAdmin);
+$('#schoolNameFilter')&&$('#schoolNameFilter').addEventListener('change', e=>{
+  const v = e.target.value;
+  if(v && !selectedSchools.includes(v)) selectedSchools.push(v);
+  if(!v) selectedSchools = [];
+  renderAdmin();
+});
 $('#semesterFilter')&&$('#semesterFilter').addEventListener('change', renderAdmin);
 
 $('#goToSchoolFillBtn')&&$('#goToSchoolFillBtn')&&$('#goToSchoolFillBtn').addEventListener('click', ()=>{
-  const schoolName = $('#schoolNameFilter').value;
+  const schoolName = selectedSchools[selectedSchools.length-1] || '';
   if(!schoolName){ showToast('請先在上面選擇一所學校'); return; }
   const school = DATA.schools.find(s=>s.name===schoolName);
   if(!school){ showToast('找不到這所學校的資料'); return; }
@@ -3923,8 +3945,7 @@ function matchesFilter(ev){
 
 // 學校 / 類別 / 學期 三項篩選（不含訪視篩選；訪視篩選按鈕上的數字用這個算）
 function matchesBaseFilter(ev){
-  const schoolName = $('#schoolNameFilter').value;
-  if(schoolName && ev.schoolName !== schoolName) return false;
+  if(!schoolSelected(ev.schoolName)) return false;
   const category = $('#categoryFilter').value;
   if(category && ev.category !== category) return false;
   if(photoSchoolsOnly && !isPhotoSchool(ev.schoolId)) return false;
@@ -4434,7 +4455,7 @@ function tripSemester(d){ if(!d) return ''; const m = Number(d.slice(5,7)); retu
 function getVisibleTrips(){
   if(SCHOOL_ID) return [];
   const sn = $('#schoolNameFilter'), cat = $('#categoryFilter'), sem = $('#semesterFilter');
-  if(sn && sn.value) return [];
+  if(selectedSchools.length) return [];
   if(cat && cat.value) return [];
   if(photoSchoolsOnly) return [];
   if(markOnly && markedSchools.length) return [];
