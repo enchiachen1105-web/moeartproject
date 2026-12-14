@@ -3049,7 +3049,7 @@ async function _commitSaveSchoolInner(school){
 const PHOTO_MODE = !SCHOOL_ID && /^\/photo/.test(location.pathname);
 // 115學年度拍攝的 10 間學校（攝影團隊頁只顯示這 10 校）
 // 順序＝計畫編號 1～11：1大觀 2瑞豐 3崇明 4五福 5國風 6新生 7忠孝 8鹿江 9力行 10中教大實小 11羅東
-const PHOTO_SCHOOL_IDS = ['school-01','school-04','school-13','school-16','school-20','school-21','school-25','school-29','school-30','school-32','school-31'];   // 1117：加羅東國小   // 1109：林園國小改成大觀國小
+const PHOTO_SCHOOL_IDS = ['school-01','school-04','school-13','school-16','school-20','school-21','school-25','school-29','school-30','school-32','school-31','school-28'];   // 1214：加大德國小（多拍一趟）   // 1117：加羅東國小   // 1109：林園國小改成大觀國小
 // 本學年需要攝影團隊跟拍的總次數（8 校 × 2 次＋鹿江、力行、羅東各 1 次＝19）——在 PHOTO_TARGET_BY_SCHOOL 定義後計算
 let PHOTO_TARGET = 0;
 function renderPhotoCount(){
@@ -3071,10 +3071,10 @@ function photoStripeClass(id){
 
 /* ---------- 拍攝與影片進度（攝影頁、總覽頁共用） ---------- */
 const PHOTO_SHORT = {'school-04':'瑞豐國小','school-13':'崇明國中','school-01':'大觀國小','school-16':'五福國小','school-20':'國風國中',
-  'school-21':'新生國小','school-25':'忠孝國小','school-29':'鹿江國中小','school-30':'力行國小','school-31':'羅東國小','school-32':'中教大實小'};
+  'school-21':'新生國小','school-25':'忠孝國小','school-29':'鹿江國中小','school-30':'力行國小','school-31':'羅東國小','school-32':'中教大實小', 'school-28':'大德國小'};
 const PHOTO_PER_SCHOOL = 2;
 // 每校拍攝場數（預設 2 場＝上、下學期各 1；1117：鹿江、力行、羅東各 1 場）
-const PHOTO_TARGET_BY_SCHOOL = {'school-29':1, 'school-30':1, 'school-31':1};
+const PHOTO_TARGET_BY_SCHOOL = {'school-29':1, 'school-30':1, 'school-31':1, 'school-28':1};
 // 影片規劃（1117）：1～6 校各 1 支、1～6 精華、7＋10 跨域合剪、8＋9＋11 合剪、7～11 精華、1 月預告片＝11 支
 const VIDEO_ITEMS = [
   {key:'school-01', label:'大觀國小', schools:['school-01']},
@@ -3147,7 +3147,7 @@ function renderPhotoPanel(){
       ${vDone?'<span class="pp-check" title="影片完成">✓</span>':''}
       <div class="pp-name"><span class="pp-num">${num}</span>${escapeHtml(PHOTO_SHORT[id]||sc.name)}</div>
       <div class="pp-nums">拍 <b>${tgt}</b> 場・已選 <b>${picked}/${tgt}</b>・確定 <b>${c.length}</b>・完成 <b>${d}</b></div>
-      <div class="pp-vnote">🎬 ${escapeHtml(vItem ? (vItem.schools.length>1 ? '合剪：'+vItem.label : '單獨一支') : '')}</div></div>`;
+      <div class="pp-vnote">🎬 ${escapeHtml(vItem ? (vItem.schools.length>1 ? '合剪：'+vItem.label : '單獨一支') : '影片規劃待定')}</div></div>`;
   });
   html += `</div>`;
   html += `<div class="pp-vtitle">🎬 影片製作（${VIDEO_TARGET} 支）</div><div class="pp-videos">` + VIDEO_ITEMS.map((v,i)=>{
@@ -3159,7 +3159,7 @@ function renderPhotoPanel(){
   html += `<div class="pp-legend"><span class="lg lg-picked"></span>已選滿應拍場數　<span class="lg lg-confirmed"></span>攝影團隊全部確定　<span class="lg lg-shot"></span>全部拍攝完成　<span class="pp-check sm">✓</span>這間學校的影片完成</div>`;
   if(PHOTO_MODE || photoSchoolsOnly){
     const nHidden = getAllEvents().filter(ev=>matchesBaseFilter(ev) && photoHidden(ev)).length;
-    html += `<div class="pp-foot">${PHOTO_MODE?'':'📷 拍攝 11 校篩選中：'}一間學校排滿應拍場數（計畫端勾「攝影預計」或攝影團隊勾「拍攝確定」）後，其他課會自動隱藏${PHOTO_MODE?'；已經過去的日期也會隱藏':''}。<button type="button" class="btn btn-ghost btn-sm" id="ppShowHidden">${showHiddenPhoto?'✓ 顯示隱藏的課程':'顯示隱藏的課程'}（${nHidden} 堂）</button>${curSchool?` <button type="button" class="btn btn-ghost btn-sm" id="ppClearSchool">看全部 11 校</button>`:''}</div>`;
+    html += `<div class="pp-foot">${PHOTO_MODE?'':'📷 拍攝 12 校篩選中：'}一間學校排滿應拍場數（計畫端勾「攝影預計」或攝影團隊勾「拍攝確定」）後，其他課會自動隱藏${PHOTO_MODE?'；已經過去的日期也會隱藏':''}。<button type="button" class="btn btn-ghost btn-sm" id="ppShowHidden">${showHiddenPhoto?'✓ 顯示隱藏的課程':'顯示隱藏的課程'}（${nHidden} 堂）</button>${curSchool?` <button type="button" class="btn btn-ghost btn-sm" id="ppClearSchool">看全部 12 校</button>`:''}</div>`;
   }
   el.innerHTML = html;
   // 點學校：篩出那間（再點一次取消）
@@ -3223,7 +3223,7 @@ function photoText(ev){
 if(PHOTO_MODE){
   document.title = '攝影團隊行程 — 藝師藝有計畫 115學年度';
   const brand = document.querySelector('.top-bar .brand');
-  if(brand) brand.textContent = '教育部 · 藝師藝有計畫 115學年度 · 攝影團隊行程（11 校）';
+  if(brand) brand.textContent = '教育部 · 藝師藝有計畫 115學年度 · 攝影團隊行程（12 校）';
   ['.stat-row','#changeLogCard','#colorLegend','#photoPanelCard'].forEach(sel=>{ const el=document.querySelector(sel); if(el) el.classList.add('photo-mode-hide'); });
   const gb = document.querySelector('#goToSchoolFillBtn'); if(gb && gb.closest('.field')) gb.closest('.field').classList.add('photo-mode-hide');
   const ex = document.querySelector('#exportAllCsvBtn'); if(ex && ex.closest('.card')) ex.closest('.card').classList.add('photo-mode-hide');
@@ -3235,7 +3235,7 @@ if(PHOTO_MODE){
   help.innerHTML = `<div id="photoPanel"></div>
     <div class="pb-contact" style="margin-top:14px;">📞 主要聯繫助理：<b>陳恩嘉</b>　<a href="tel:0910124562">0910-124-562</a></div>
     <div class="card-title">📷 攝影團隊請看這裡</div>
-    <p class="help-text" style="margin:0; line-height:1.8;">這裡只列出要拍攝的 11 間學校課程。訪視標記（訪視預計、訪視確定、素瑜、恩嘉、委員）由計畫端填寫，只能查看。<br>
+    <p class="help-text" style="margin:0; line-height:1.8;">這裡只列出要拍攝的 12 間學校課程。訪視標記（訪視預計、訪視確定、素瑜、恩嘉、委員）由計畫端填寫，只能查看。<br>
     <b style="color:#B4561F;">橘色框</b>＝計畫端希望拍攝的場次：可以拍就勾 <b style="color:#1E8A4C;">拍攝確定</b>，再填攝影師姓名、聯絡電話、集合時間和集合地點；不能拍就勾 <b style="color:#C0392B;">拍攝無法</b>。<br>
     <b style="color:#9A9BA3;">灰色框</b>＝目前沒有排拍攝的場次，如果那天沒辦法拍，可以先勾「拍攝無法」。<br>
     每間學校拍 <b>2 場</b>（上、下學期各 1 場；鹿江、力行、羅東各 <b>1 場</b>）：計畫端已經選好（橘色框）或你們已確定滿應拍場數後，那間的其他課會自動隱藏；已經過去的日期也會隱藏。填寫的內容會即時同步給計畫端。</p>`;
@@ -3635,7 +3635,7 @@ function renderLegend(){
     `<span class="legend-item"><span class="legend-dot" style="background:${f.color};"></span>${escapeHtml(f.label)}</span>`
   ).join('');
   el.innerHTML = `<strong style="font-weight:700;">類別標記：</strong>${categoryPart}` +
-    `<span class="legend-item"><span class="legend-photo-end"></span>拍攝 11 校</span>` +
+    `<span class="legend-item"><span class="legend-photo-end"></span>拍攝 12 校</span>` +
     `<span class="legend-item"><span class="legend-photo-end ps-one"></span>還差 1 場沒選</span>` +
     `<span class="legend-item"><span class="legend-photo-end ps-done"></span>已選滿</span>` +
     `<span style="width:1px;height:14px;background:var(--border);display:inline-block;"></span>` +
@@ -3819,7 +3819,7 @@ function renderCategoryFilterRow(){
   });
   const fullIds = PHOTO_SCHOOL_IDS.filter(id=>photoPickedCount(id) >= photoTargetOf(id));
   const nPhoto = base.filter(ev=>isPhotoSchool(ev.schoolId) && (!cur || ev.category===cur) && (!fullIds.includes(ev.schoolId) || isPhotoPicked(ev) || ev.photoStatus==='confirmed')).length;
-  let photoBtn = PHOTO_MODE ? '' : `<button type="button" class="cat-filter-btn photo-schools-btn${photoSchoolsOnly?' active':''}" title="只看 115 學年度拍攝的 11 間學校（已選滿應拍場數的學校只列選好的場次）">📷 拍攝 11 校<span class="vf-count">${nPhoto}</span></button>`;
+  let photoBtn = PHOTO_MODE ? '' : `<button type="button" class="cat-filter-btn photo-schools-btn${photoSchoolsOnly?' active':''}" title="只看 115 學年度拍攝的 12 間學校（已選滿應拍場數的學校只列選好的場次）">📷 拍攝 12 校<span class="vf-count">${nPhoto}</span></button>`;
   let html = `<span class="vf-label">類別篩選：</span>` +
     `<button type="button" class="cat-filter-btn${cur===''?' active':''}" data-cat="">全部<span class="vf-count">${base.length}</span></button>`;
   Object.keys(CATEGORY_COLORS).forEach(cat=>{
@@ -4318,11 +4318,11 @@ function renderMarkSchoolRow(){
   markedSchools.forEach(id=>{
     const m = markColorOf(id);
     const n = all.filter(ev=>markMatches(id, ev)).length;
-    const name = id === PLANNED_MARK ? '訪視預計' : id === PHOTO_MARK ? '📷 拍攝 11 校' : DATA.schools.find(s=>s.id===id).name;
+    const name = id === PLANNED_MARK ? '訪視預計' : id === PHOTO_MARK ? '📷 拍攝 12 校' : DATA.schools.find(s=>s.id===id).name;
     html += `<span class="mark-chip" style="--mk:${m.c};--mk-bg:${m.bg};">★ ${escapeHtml(name)}<span class="mk-count">${n}場</span><button type="button" data-unmark="${escapeHtml(id)}" title="取消標記">✕</button></span>`;
   });
   const plannedOpt = (markedSchools.includes(PLANNED_MARK) ? '' : `<option value="${PLANNED_MARK}">◇ 訪視預計（標出預計要去的場次）</option>`)
-    + ((PHOTO_MODE || markedSchools.includes(PHOTO_MARK)) ? '' : `<option value="${PHOTO_MARK}">📷 拍攝 11 校（選滿的學校只標選好的場次）</option>`);
+    + ((PHOTO_MODE || markedSchools.includes(PHOTO_MARK)) ? '' : `<option value="${PHOTO_MARK}">📷 拍攝 12 校（選滿的學校只標選好的場次）</option>`);
   const opts = DATA.schools.filter(s=>!markedSchools.includes(s.id))
     .map(s=>`<option value="${escapeHtml(s.id)}">${escapeHtml(s.id.replace('school-',''))} ${escapeHtml(s.name)}</option>`).join('');
   html += `<select class="mark-select" id="markSchoolSelect"><option value="">＋ 選一間學校來標記</option>${plannedOpt}${opts}</select>`;
