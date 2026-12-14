@@ -512,6 +512,11 @@ input::placeholder, textarea::placeholder{color:#B4B6BC;}
 .s-date-y, .s-date-m, .s-date-d{padding:11px 4px;}
 .grid-row{gap:16px; margin-bottom:20px;}
 .filter-bar{gap:16px; margin-bottom:6px;}
+.na-tag{display:inline-block; margin-bottom:4px; padding:1px 8px; border-radius:999px; background:#F3F4F6; color:#6B7280; border:1px dashed #9CA3AF; font-size:12px; font-weight:600;}
+tr.na-row td{background:#FAFAFA;}
+tr.na-row .lt-person, tr.na-row td[data-label="課程"], tr.na-row td[data-label="課程"] *{color:#9CA3AF !important;}
+.day-chip.no-artist{opacity:.6; background-image:repeating-linear-gradient(135deg, rgba(255,255,255,.55) 0 4px, transparent 4px 8px) !important;}
+.na-mini{margin-left:4px; padding:0 4px; border-radius:4px; background:rgba(0,0,0,.12); font-size:10.5px; font-weight:600;}
 .school-chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;}
 .school-chips:empty{display:none;}
 .school-chip{display:inline-flex; align-items:center; gap:4px; padding:3px 6px 3px 10px; border-radius:999px; background:#EEF2FF; color:#3730A3; font-size:12.5px; border:1px solid #C7D2FE;}
@@ -3233,6 +3238,7 @@ function getAllEvents(){
         hours: sessionCountedHours(sess),
         countedHours: sess.countedHours,
         checkNote: sess.checkNote || '',
+        noArtist: !!sess.noArtist,
         visitPlanned: !!sess.visitPlanned,
         visitConfirmed: !!sess.visitConfirmed,
         visitSuyu: !!sess.visitSuyu,
@@ -3989,7 +3995,7 @@ function fillListTbody(tbody, events, listTrips){
     tr.innerHTML = `
       <td data-label="日期／時間">${evMark(ev) ? '<span class="mark-star">★</span>' : ''}<span class="lt-date">${ltDate(ev.date)}</span><div class="lt-time">${(ev.startTime||ev.endTime) ? `${ev.startTime||'–'}–${ev.endTime||'–'}` : '時間未填'}</div>${ev.checkNote ? `<div class="check-note">⚠️ ${escapeHtml(ev.checkNote)}<button type="button" class="check-note-clear" data-school-id="${escapeHtml(ev.schoolId)}" data-session-id="${escapeHtml(ev.sessionId)}" title="已經跟學校確認好，移除這個提醒">✕ 已確認</button></div>` : ''}</td>
       <td data-label="學校" class="lt-school">${visitDiamondHTML(ev.visitConfirmed ? visitNums[ev.sessionId] : 0)}${categoryTagHTML(ev.category)}<a href="/fill/${escapeHtml(ev.schoolId)}" target="_blank" rel="noopener" class="badge school-link${PHOTO_MODE?'':photoStripeClass(ev.schoolId)}" style="background:${sc.bg};color:${sc.fg};" title="開新分頁前往這所學校的填表頁">${escapeHtml(ev.schoolName)}${PHOTO_MODE?'':'&nbsp;↗'}</a><span class="lt-sem">${escapeHtml(normalizeSemester(ev.semester)||ev.semester||'')}</span></td>
-      <td data-label="藝師／隨課"><div class="lt-person"><span class="lt-k">藝師</span>${ev.instructor?escapeHtml(ev.instructor):'<span class="lt-empty">未填</span>'}</div><div class="lt-person"><span class="lt-k">隨課</span>${ev.companionTeacher?escapeHtml(ev.companionTeacher):'<span class="lt-empty">未填</span>'}</div></td>
+      <td data-label="藝師／隨課">${ev.noArtist?'<div class="na-tag" title="這堂不是藝師上課，選訪視請挑有藝師的課">非藝師課・不選訪視</div>':''}<div class="lt-person"><span class="lt-k">藝師</span>${ev.instructor?escapeHtml(ev.instructor):'<span class="lt-empty">未填</span>'}</div><div class="lt-person"><span class="lt-k">隨課</span>${ev.companionTeacher?escapeHtml(ev.companionTeacher):'<span class="lt-empty">未填</span>'}</div></td>
       <td data-label="課程">${courseCellHTML(ev.content)}</td>
       <td data-label="地點"><div class="lt-place">${escapeHtml(ev.location||'')}</div></td>
       <td data-label="訪視標記">${visitCheckboxesHTML(ev)}${photoBoxHTML(ev)}</td>
@@ -3997,6 +4003,7 @@ function fillListTbody(tbody, events, listTrips){
     tr.dataset.week = wk;
     if(collapsedWeeks.has(wk)) tr.classList.add('week-row-hidden');
     if(photoHidden(ev)) tr.classList.add('pb-hidden-row');
+    if(ev.noArtist) tr.classList.add('na-row');
     const mk = evMark(ev);
     if(mk){ tr.classList.add('marked'); tr.style.setProperty('--mk', mk.c); tr.style.setProperty('--mk-bg', mk.bg); }
     tbody.appendChild(tr);
@@ -4178,6 +4185,7 @@ onListBodies('change', async (e)=>{
   const session = findSessionByDataset(t);
   if(!session) return;
   const field = t.dataset.field;
+  if(t.checked && session.noArtist && /^visit/.test(field) && field!=='visitPhoto') showToast('提醒：這堂不是藝師上課，訪視建議選有藝師的課');
   const prev = !!session[field];
   const prevName = session.visitCommitteeName || '';
   session[field] = t.checked;
@@ -4565,8 +4573,8 @@ function renderCalendar(){
     dayEvents.forEach(ev=>{
       const sc = schoolColor(ev.schoolName, ev.category);
       chipsHtml += `<div class="day-chip-wrap">`+
-        `<div class="day-chip${evMark(ev)?' marked':''}${PHOTO_MODE?'':photoStripeClass(ev.schoolId)}" style="background:${sc.bg};color:${sc.fg};${evMark(ev)?`--mk:${evMark(ev).c};`:''}" title="${escapeHtml(chipTooltip(ev, visitNums))}">`+
-        `<span class="day-chip-name">${evMark(ev)?`<span style="color:${evMark(ev).c};">★</span>`:''}${chipDiamondHTML(ev, visitNums)}${escapeHtml(ev.schoolName)}</span>`+
+        `<div class="day-chip${evMark(ev)?' marked':''}${ev.noArtist?' no-artist':''}${PHOTO_MODE?'':photoStripeClass(ev.schoolId)}" style="background:${sc.bg};color:${sc.fg};${evMark(ev)?`--mk:${evMark(ev).c};`:''}" title="${escapeHtml(chipTooltip(ev, visitNums))}">`+
+        `<span class="day-chip-name">${evMark(ev)?`<span style="color:${evMark(ev).c};">★</span>`:''}${chipDiamondHTML(ev, visitNums)}${escapeHtml(ev.schoolName)}${ev.noArtist?'<span class="na-mini">非藝師</span>':''}</span>`+
         `</div>`+
         chipPeopleHTML(ev)+
         (ev.checkNote ? '<div class="chip-note">⚠ 待確認</div>' : '')+
@@ -4906,7 +4914,8 @@ function dbRowToSession(r){
     visitSuyu: r.visit_suyu||false, visitEnjia: r.visit_enjia||false,
     visitCommittee: r.visit_committee||false, visitCommitteeName: r.visit_committee_name||'', visitPhoto: r.visit_photo||false, photoStatus: r.photo_status||'', photoDone: !!r.photo_done, photoCrew: r.photo_crew||'', photoCrewPhone: r.photo_crew_phone||'', photoMeetTime: r.photo_meet_time||'', photoMeetPlace: r.photo_meet_place||'', photoNote: r.photo_note||'', locked: r.locked||false,
     countedHours: (r.counted_hours===null || r.counted_hours===undefined) ? null : Number(r.counted_hours),
-    checkNote: r.check_note || ''
+    checkNote: r.check_note || '',
+    noArtist: !!r.no_artist   // 1214：非藝師授課（例：南新樂團排練），不選來訪視
   };
 }
 
